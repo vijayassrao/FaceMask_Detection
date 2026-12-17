@@ -1,0 +1,12 @@
+MaskScope Live 2.1.0 · components used by the Android test build
+
+OpenCV 4.12.0 (OpenCV contributors) · Apache-2.0
+https://github.com/opencv/opencv
+YuNet 2023mar (Shiqi Yu) · MIT
+https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
+ONNX Runtime Android 1.22.0 (Microsoft) · MIT
+https://github.com/microsoft/onnxruntime
+Face-Mask-Detection (prithivMLmods) · Apache-2.0
+https://huggingface.co/prithivMLmods/Face-Mask-Detection
+The classifier is converted to ONNX and dynamically quantized for this build.
+The app uses a generated group image for the campus example.
