@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MaskScope · Vision workspace</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong
+          ><svg
+            viewBox="0 0 32 32"
+            width="34"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linecap="round"
+          >
+            <path
+              d="M3 11V6Q3 3 6 3H11M21 3H26Q29 3 29 6V11M29 21V26Q29 29 26 29H21M11 29H6Q3 29 3 26V21"
+            />
+            <path
+              fill="currentColor"
+              d="M9 14L16 11L23 14V19Q16 26 9 19Z"
+            /></svg
+          >MaskScope</strong
+        >
+        <span class="chip">Local processing</span
+        ><button id="about" data-i="info">Project</button>
+      </nav>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <small>COMPUTER VISION LAB</small>
+          <h1>Face mask detection</h1>
+        </div>
+        <div class="actions">
+          <button id="camera" data-i="camera">Start camera</button
+          ><button class="primary" id="upload" data-i="upload">Open file</button
+          ><input
+            hidden
+            type="file"
+            id="file"
+            accept="image/jpeg,image/png,image/webp,video/*"
+          />
+        </div>
+      </div>
+      <div class="layout">
+        <section>
+          <div class="bar">
+            <b data-i="scan">Preview</b
+            ><button id="demo" data-i="reset">Load sample</button>
+          </div>
+          <div id="stage">
+            <canvas
+              id="view"
+              width="1152"
+              height="648"
+              aria-label="Analyzed frame"
+            ></canvas
+            ><video hidden muted playsinline id="video"></video>
+          </div>
+          <div class="bar" id="playback" hidden>
+            <button id="play">Pause</button
+            ><input
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+              aria-label="Video position"
+              id="seek"
+            /><button id="stop">Stop</button>
+          </div>
+          <div class="bar meta">
+            <span id="source">Campus sample</span><span id="size"></span
+            ><span id="status" role="status">Loading…</span>
+          </div>
+          <div class="bar exports">
+            <button id="save" data-i="download">Save frame</button
+            ><button id="csv" data-i="table">Export CSV</button>
+          </div>
+        </section>
+        <aside>
+          <section class="panel">
+            <div class="bar">
+              <b data-i="chart">Frame results</b><span id="latency"></span>
+            </div>
+            <div class="summary"><span id="total">–</span> faces detected</div>
+            <div id="meter"></div>
+            <div id="stats"></div>
+          </section>
+          <section class="panel">
+            <div class="bar"><b data-i="settings">Analysis settings</b></div>
+            <div class="modes">
+              <button id="mask" aria-pressed="true">Mask check</button
+              ><button id="count" aria-pressed="false">Count only</button>
+            </div>
+            <label
+              >Face confidence <output id="value">70%</output
+              ><input
+                aria-label="Minimum face confidence"
+                id="threshold"
+                type="range"
+                min="20"
+                max="99"
+                value="70"
+            /></label>
+            <label
+              >Show labels & boxes<input id="labels" type="checkbox" checked
+            /></label>
+            <label>Pixelate faces<input id="privacy" type="checkbox" /></label>
+            <p id="warning" hidden>
+              Only detected regions are obscured. Review before sharing.
+            </p>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        Drop an image or video onto the preview to analyse it.<span
+          >YuNet &nbsp; / &nbsp; SigLIP</span
+        >
+      </footer>
+    </main>
+    <dialog id="details">
+      <form method="dialog"><button>Close</button></form>
+      <small>PROJECT NOTES</small>
+      <h2>From campus to camera</h2>
+      <p>
+        Built in 2021 at Canara Engineering College by Vijaya S Rao, Kannika V
+        Prabhu, Kishan Kumar Shetty and Monteiro Avelino Anil with Assistant
+        Prof. Geethalaxmi. This edition uses YuNet and a fine-tuned SigLIP model
+        in place of the 2021 pipeline.
+      </p>
+      <p>
+        OpenCV locates faces. The slider filters these detections. SigLIP scores
+        each crop. Scores below 80% for both classes appear as “Review”. Count
+        only skips classification.
+      </p>
+      <p>
+        Each result describes one frame, up to 32 faces. The sample is
+        AI-generated. Lighting, pose and obstructions can affect predictions.
+        This tool cannot assess mask fit or safety.
+      </p>
+      <p>
+        Frames go to the local Python process for inference. No frames are saved
+        by the app unless you download them.
+      </p>
+      <a
+        href="https://github.com/vijayassrao/FaceMask_Detection"
+        target="_blank"
+        rel="noopener"
+        >View source and research ↗</a
+      >
+    </dialog>
+  </body>
+</html>
