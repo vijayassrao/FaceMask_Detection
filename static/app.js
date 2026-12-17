@@ -1,6 +1,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const icons = {
+  film: "M3 4h18v16H3z M7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4",
+  link: "M9 15l6-6M7 10l-2 2a5 5 0 0 0 7 7l2-2M10 7l2-2a5 5 0 0 1 7 7l-2 2",
   camera: "M3 6h12v12H3z M15 10l6-4v12l-6-4",
   upload: "M4 15v5h16v-5 M12 16V4m-5 5 5-5 5 5",
   download: "M4 15v5h16v-5 M12 4v11m-5-5 5 5 5-5",
@@ -37,6 +39,7 @@ let mode = "mask",
   result,
   running = false,
   pending = false;
+let feed = null;
 const mobile = window.MaskAndroid;
 if (mobile)
   $("details").querySelectorAll("p")[3].textContent =
@@ -56,6 +59,13 @@ function clear() {
 }
 function release() {
   generation++;
+  if (feed) {
+    feed.abort();
+    feed = null;
+    if (mobile) mobile.stopFeed();
+  }
+  $("play").hidden = false;
+  $("demo").textContent = "Load sample";
   pending = false;
   if (stream) stream.getTracks().forEach((t) => t.stop());
   video.onended = video.onerror = video.onseeked = null;
@@ -83,10 +93,15 @@ async function openSource(file, camera = false) {
   $("source").textContent = camera ? "Camera" : file?.name || "Campus sample";
   try {
     if (file) url = URL.createObjectURL(file);
-    if (camera || file?.type.startsWith("video/")) {
+    if (
+      camera ||
+      (file &&
+        (file.type.startsWith("video/") ||
+          /\.(mp4|m4v|mov|webm|avi|mkv)$/i.test(file.name)))
+    ) {
       if (camera) {
         const incoming = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user" },
+          video: cameraConstraints(),
           audio: false,
         });
         if (id !== generation) {
@@ -94,6 +109,9 @@ async function openSource(file, camera = false) {
           return;
         }
         stream = incoming;
+        refreshDevices();
+        $("source").textContent =
+          stream.getVideoTracks()[0].label || "Live camera";
         video.srcObject = stream;
         stream.getVideoTracks()[0].onended = () => {
           if (id === generation) fail("Camera disconnected");
@@ -198,7 +216,7 @@ function draw() {
       ? "32-face limit"
       : !faces.length
         ? "No faces found"
-        : media === video && !video.paused
+        : feed || (media === video && !video.paused)
           ? "Live"
           : "Analysed",
   );
@@ -246,7 +264,11 @@ async function schedule() {
     frame.height = Math.max(1, Math.round(h * ratio));
     frame.getContext("2d").drawImage(media, 0, 0, frame.width, frame.height);
     if (!result) message("Analysing…");
-    const time = media === video ? video.currentTime : 0;
+    const time = feed
+      ? (performance.now() - feed.started) / 1000
+      : media === video
+        ? video.currentTime
+        : 0;
     const data = await infer(frame);
     if (id !== generation || settings !== revision) return;
     result = { frame, time, ...data };
@@ -257,6 +279,7 @@ async function schedule() {
     if (id === generation) fail("Analysis failed. Check the model and retry.");
   } finally {
     running = false;
+    if (mobile && feed && id === generation) mobile.readyForFrame(id);
     if (pending) schedule();
     else if (media === video && !video.paused)
       setTimeout(() => {
@@ -264,6 +287,11 @@ async function schedule() {
       }, 50);
   }
 }
+$("movie").onclick = () => $("clip").click();
+$("clip").onchange = (e) => {
+  if (e.target.files.length) openSource(e.target.files[0]);
+  e.target.value = "";
+};
 $("upload").onclick = () => $("file").click();
 $("file").onchange = (e) => {
   if (e.target.files.length) openSource(e.target.files[0]);
@@ -342,6 +370,197 @@ $("csv").onclick = () => {
 };
 window.addEventListener("pagehide", release);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && stream) openSource();
+  if (document.hidden && (stream || feed)) openSource();
 });
+const devices = $("device");
+function cameraConstraints() {
+  const id = devices.value;
+  if (id === "auto") return true;
+  if (id === "user" || id === "environment")
+    return { facingMode: { exact: id } };
+  return { deviceId: { exact: id.slice(3) } };
+}
+async function refreshDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(
+      (d) => d.kind === "videoinput" && d.deviceId,
+    );
+    const selected = devices.value;
+    while (devices.options.length > 3) devices.remove(3);
+    inputs.forEach((d, i) =>
+      devices.add(
+        new Option(d.label || "Camera " + (i + 1), "id:" + d.deviceId),
+      ),
+    );
+    devices.value = selected;
+    if (!devices.value) devices.value = "auto";
+  } catch {
+    /* Camera permission may be needed before labels are available. */
+  }
+}
+devices.onchange = () => {
+  if (stream) openSource(null, true);
+};
+navigator.mediaDevices?.addEventListener?.("devicechange", refreshDevices);
+refreshDevices();
+
+if (mobile)
+  $("formats").textContent =
+    "Use an HTTP(S) MJPEG feed from a trusted camera on the same Wi-Fi network. Enter its private IPv4 address. RTSP is supported on desktop.";
+$("network").onclick = () => $("connect").showModal();
+$("cancel").onclick = () => $("connect").close();
+$("connect").onclose = () => {
+  $("address").value = "";
+};
+$("address").oninput = (e) => e.target.setCustomValidity("");
+$("networkForm").onsubmit = (e) => {
+  e.preventDefault();
+  const field = $("address");
+  const address = field.value.trim();
+  let target;
+  try {
+    target = new URL(address);
+  } catch {}
+  if (
+    !target ||
+    !(mobile ? ["http:", "https:"] : ["http:", "https:", "rtsp:"]).includes(
+      target.protocol,
+    ) ||
+    !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(target.hostname) ||
+    !/^\d+\.\d+\.\d+\.\d+$/.test(target.hostname) ||
+    target.username ||
+    target.password ||
+    target.hash
+  ) {
+    field.setCustomValidity(
+      "Enter a supported local stream URL without embedded credentials.",
+    );
+    field.reportValidity();
+    return;
+  }
+  $("connect").close();
+  startFeed(address);
+};
+async function startFeed(address) {
+  release();
+  clear();
+  const id = generation,
+    control = new AbortController();
+  feed = control;
+  feed.started = performance.now();
+  $("source").textContent = "IP camera";
+  $("playback").hidden = false;
+  $("play").hidden = $("seek").hidden = true;
+  message("Connecting…");
+  try {
+    if (mobile) {
+      mobile.startFeed(address, id);
+      return;
+    }
+    const response = await fetch("/camera", {
+      method: "POST",
+      signal: control.signal,
+      headers: { "Content-Type": "application/json", "X-MaskScope": "camera" },
+      body: JSON.stringify({ url: address }),
+    });
+    if (!response.ok) throw Error();
+    const reader = response.body.getReader();
+    let chunk = new Uint8Array(),
+      offset = 0;
+    async function read(length) {
+      const output = new Uint8Array(length);
+      let used = 0;
+      while (used < length) {
+        if (offset === chunk.length) {
+          const next = await reader.read();
+          if (next.done) throw Error();
+          chunk = next.value;
+          offset = 0;
+        }
+        const count = Math.min(length - used, chunk.length - offset);
+        output.set(chunk.subarray(offset, offset + count), used);
+        used += count;
+        offset += count;
+      }
+      return output;
+    }
+    while (id === generation) {
+      const length = new DataView((await read(4)).buffer).getUint32(0);
+      if (!length || length > 5000000) throw Error();
+      const bytes = await read(length);
+      if (running && media) continue;
+      const src = URL.createObjectURL(
+        new Blob([bytes], { type: "image/jpeg" }),
+      );
+      try {
+        await showFeed(id, src);
+      } finally {
+        URL.revokeObjectURL(src);
+      }
+    }
+  } catch {
+    feedError(id);
+  }
+}
+function feedError(id) {
+  if (id === generation && feed)
+    fail("Stream unavailable. Check Wi-Fi, feed format and address.");
+}
+async function showFeed(id, src) {
+  if (id !== generation || !feed) return;
+  if (!src) {
+    feedError(id);
+    return;
+  }
+  try {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    if (id !== generation || !feed) return;
+    media = image;
+    schedule();
+  } catch {
+    feedError(id);
+  }
+}
+window.networkFrame = (id, data) =>
+  showFeed(id, data ? "data:image/jpeg;base64," + data : null);
+
 openSource();
+
+const guide = $("guide");
+guide.querySelector(".platformFormats").textContent = mobile
+  ? "Android accepts HTTP(S) MJPEG. Use the desktop version for RTSP."
+  : "Desktop accepts RTSP and HTTP(S) MJPEG.";
+guide.querySelector(".savePlace").textContent = mobile
+  ? "Look in Downloads on your phone."
+  : "Check your browser’s downloads.";
+guide.querySelector(".permission").textContent = mobile
+  ? "In Android Settings, open Apps → MaskScope Live → Permissions → Camera and allow access while using the app."
+  : "Allow the camera in your browser’s site settings and your operating system’s privacy settings. Open the app on localhost or 127.0.0.1.";
+$("help").onclick = () => {
+  guide.showModal();
+  guide.scrollTop = 0;
+};
+guide.querySelectorAll("details").forEach((topic) => {
+  topic.addEventListener("toggle", () => {
+    if (!topic.open || !guide.open) return;
+    guide.querySelectorAll("details[open]").forEach((other) => {
+      if (other !== topic) other.open = false;
+    });
+    guide.scrollTop +=
+      topic.getBoundingClientRect().top -
+      guide.querySelector(".guideHead").getBoundingClientRect().bottom;
+  });
+});
+guide.querySelectorAll("[data-jump]").forEach((button) => {
+  button.onclick = () => {
+    const target = $(button.dataset.jump);
+    guide.close();
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+    target.classList.add("highlight");
+    setTimeout(() => target.classList.remove("highlight"), 2600);
+  };
+});

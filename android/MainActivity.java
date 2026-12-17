@@ -18,6 +18,11 @@ public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private WebView web;
     private Engine engine;
+    private volatile LanCamera feed;
+    private synchronized void disconnect() {
+        if (feed != null) feed.stop();
+        feed = null;
+    }
     private PermissionRequest pending;
     private ValueCallback<Uri[]> picker;
 
@@ -60,7 +65,7 @@ public final class MainActivity extends Activity {
                     try { return new WebResourceResponse(type, "UTF-8", getAssets().open(path)); }
                     catch (IOException ignored) { return null; }
                 }
-                return null;
+                return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -83,7 +88,7 @@ public final class MainActivity extends Activity {
                 picker = cb;
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                     .addCategory(Intent.CATEGORY_OPENABLE)
-                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                    .putExtra(Intent.EXTRA_MIME_TYPES, params.getAcceptTypes());
                 startActivityForResult(intent, 2);
                 return true;
             }
@@ -116,6 +121,25 @@ public final class MainActivity extends Activity {
     }
 
     public final class Bridge {
+        @JavascriptInterface public void stopFeed() { disconnect(); }
+
+        @JavascriptInterface public void readyForFrame(long id) {
+            LanCamera current = feed;
+            if (current != null && current.id == id) current.ready.set(true);
+        }
+
+        @JavascriptInterface public void startFeed(String address, long id) {
+            synchronized (MainActivity.this) {
+                disconnect();
+                feed = new LanCamera(address, id, (generation, jpeg) -> {
+                    String data = jpeg == null ? "null" : "'" + Base64.encodeToString(jpeg, Base64.NO_WRAP) + "'";
+                    String js = "window.networkFrame(" + generation + "," + data + ")";
+                    runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(js, null); });
+                });
+                new Thread(feed, "MaskScope-MJPEG").start();
+            }
+        }
+
         @JavascriptInterface public void analyze(String jpeg, double threshold, boolean classify) {
             worker.execute(() -> {
                 String json;
@@ -158,12 +182,20 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @Override public void onBackPressed() {
+        web.evaluateJavascript(
+            "(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}return false})()",
+            handled -> { if (!"true".equals(handled)) finish(); });
+    }
+
     @Override protected void onStop() {
-        web.evaluateJavascript("if(typeof stream !== 'undefined' && stream) openSource()", null);
+        disconnect();
+        web.evaluateJavascript("if(typeof stream !== 'undefined' && (stream || feed)) openSource()", null);
         super.onStop();
     }
 
     @Override protected void onDestroy() {
+        disconnect();
         web.destroy();
         worker.execute(() -> { if (engine != null) try { engine.close(); } catch (Exception ignored) {} });
         worker.shutdown();

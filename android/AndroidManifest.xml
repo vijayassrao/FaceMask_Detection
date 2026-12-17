@@ -1,10 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.vijayassrao.maskscope" android:versionName="2.0.0" android:versionCode="20000">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.vijayassrao.maskscope.live" android:versionName="2.1.0" android:versionCode="20100">
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
   <uses-permission android:name="android.permission.CAMERA"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
   <uses-feature android:name="android.hardware.camera" android:required="false"/>
   <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
-  <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="MaskScope" android:allowBackup="false" android:icon="@drawable/icon" android:extractNativeLibs="true" android:largeHeap="true">
-    <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+  <application android:enableOnBackInvokedCallback="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="MaskScope Live" android:usesCleartextTraffic="true" android:allowBackup="false" android:icon="@drawable/icon" android:extractNativeLibs="true" android:largeHeap="true">
+    <activity android:name="com.vijayassrao.maskscope.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>

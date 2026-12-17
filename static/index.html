@@ -29,7 +29,10 @@
           >MaskScope</strong
         >
         <span class="chip">Local processing</span
-        ><button id="about" data-i="info">Project</button>
+        ><button id="help" aria-haspopup="dialog">How to use</button
+        ><button id="about" aria-label="Project" data-i="info">
+          <span>Project</span>
+        </button>
       </nav>
     </header>
     <main>
@@ -38,17 +41,54 @@
           <small>COMPUTER VISION LAB</small>
           <h1>Face mask detection</h1>
         </div>
-        <div class="actions">
-          <button id="camera" data-i="camera">Start camera</button
-          ><button class="primary" id="upload" data-i="upload">Open file</button
-          ><input
-            hidden
-            type="file"
-            id="file"
-            accept="image/jpeg,image/png,image/webp,video/*"
-          />
-        </div>
       </div>
+      <section class="inputs">
+        <div class="actions">
+          <button id="upload" data-i="upload">Upload image</button>
+          <button id="movie" data-i="film">Upload video</button>
+          <input hidden type="file" id="file" accept="image/*" />
+          <input hidden type="file" id="clip" accept="video/*" />
+        </div>
+        <div class="devices">
+          <select id="device" aria-label="Camera source">
+            <option value="auto">Default camera</option>
+            <option value="user">Front camera</option>
+            <option value="environment">Rear camera</option>
+          </select>
+          <button class="primary" id="camera" data-i="camera">
+            Start camera
+          </button>
+        </div>
+        <button id="network" data-i="link">IP camera</button>
+      </section>
+      <dialog id="connect">
+        <form id="networkForm" autocomplete="off">
+          <small>LIVE VIDEO</small>
+          <h2>Connect a network camera</h2>
+          <p id="formats">
+            Use a direct RTSP or HTTP(S) MJPEG feed from a trusted camera on
+            your local network. Use its private IPv4 address.
+          </p>
+          <label for="address">Stream URL</label>
+          <input
+            id="address"
+            type="url"
+            required
+            maxlength="2048"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="http://192.168.1.20:8080/video"
+          />
+          <p>
+            Enter the video feed from your camera manual. A dashboard or pairing
+            link will not work. Avoid credentials in the URL.
+          </p>
+          <div class="actions">
+            <button type="button" id="cancel">Cancel</button
+            ><button type="submit" class="primary">Connect</button>
+          </div>
+        </form>
+      </dialog>
       <div class="layout">
         <section>
           <div class="bar">
@@ -120,7 +160,7 @@
         </aside>
       </div>
       <footer>
-        Drop an image or video onto the preview to analyse it.<span
+        Use a built-in camera, a connected webcam or a compatible IP feed.<span
           >YuNet &nbsp; / &nbsp; SigLIP</span
         >
       </footer>
@@ -155,6 +195,147 @@
         rel="noopener"
         >View source and research ↗</a
       >
+    </dialog>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <div class="guideHead">
+        <div>
+          <small>MASKSCOPE LIVE · 2.1</small>
+          <h2 id="guideTitle">How to use</h2>
+        </div>
+        <form method="dialog"><button>Close</button></form>
+      </div>
+      <div class="topics">
+        <details open>
+          <summary>Find your way around</summary>
+          <p>
+            Pick a source at the top. The preview shows the frame being
+            analysed. Find <strong>Frame results</strong> and
+            <strong>Analysis settings</strong> on the right, or scroll down on a
+            phone. Save buttons are just below the preview.
+          </p>
+          <p>
+            Try <strong>Load sample</strong> with Mask check and 70% face
+            confidence. Look for two green boxes and one red box. Selecting
+            another source replaces the preview. Save any frame you want to keep
+            first.
+          </p>
+          <button data-jump="demo">Find the sample button</button>
+        </details>
+        <details>
+          <summary>Upload an image or video</summary>
+          <p>
+            Select <strong>Upload image</strong> for a photo or
+            <strong>Upload video</strong> for a recording. Choose a file and
+            analysis starts automatically. On a computer you can also drop it
+            onto the preview.
+          </p>
+          <p>
+            Video plays muted. Use <strong>Pause</strong>, drag the time slider
+            to inspect a moment, then select <strong>Resume</strong>. Stop
+            returns to the sample. Slow devices skip frames. If a file fails to
+            open, try a JPEG photo or an H.264 MP4 video.
+          </p>
+          <button data-jump="upload">Find uploads</button>
+        </details>
+        <details>
+          <summary>Start or switch cameras</summary>
+          <p>
+            Choose <strong>Default camera</strong>, then
+            <strong>Start camera</strong>. Allow camera access when asked. Open
+            the camera list again to select a specific device. Switching starts
+            the new camera immediately when a camera is active.
+          </p>
+          <p>
+            Try Front camera for a selfie or Rear camera for a scene. Plug in a
+            USB webcam or capture adapter before opening the list. Only devices
+            your system exposes as cameras appear. Use
+            <strong>Stop camera</strong> to release it. Pause freezes the
+            preview but keeps the camera open.
+          </p>
+          <button data-jump="device">Find camera selector</button>
+        </details>
+        <details>
+          <summary>Connect an IP camera or dashcam</summary>
+          <ol>
+            <li>
+              Join the camera’s Wi-Fi or connect both devices to the same
+              trusted network.
+            </li>
+            <li>
+              Enable streaming in the camera settings. Look up the direct feed
+              URL in its manual. <span class="platformFormats"></span>
+            </li>
+            <li>
+              Select <strong>IP camera</strong>, paste the full feed address and
+              choose <strong>Connect</strong>. Use a private IPv4 address
+              without a username or password. Example format
+              <code>http://192.168.1.20:8080/video</code>
+            </li>
+            <li>
+              Check the preview. Select <strong>Stop</strong> to disconnect.
+            </li>
+          </ol>
+          <p>
+            Use only cameras you’re authorised to access. Unencrypted streams
+            can be seen on the network. If the manufacturer only provides a
+            private app, export a recording and choose Upload video.
+          </p>
+          <button data-jump="network">Find IP camera</button>
+        </details>
+        <details>
+          <summary>Read scores and adjust detection</summary>
+          <p>
+            <strong>Mask check</strong> shows green for Mask, red for No mask
+            and amber for Review when neither score reaches 80%. The percentage
+            is a model score. It cannot confirm fit or protection.
+          </p>
+          <p>
+            <strong>Face confidence</strong> filters boxes before
+            classification. Lower it for missed faces or raise it to reduce
+            false boxes. <strong>Count only</strong> skips mask classification
+            and shows blue detection scores. Counts cover one frame, up to 32
+            faces. The time in ms is processing time.
+          </p>
+          <button data-jump="threshold">Find analysis settings</button>
+        </details>
+        <details>
+          <summary>Pixelate and export</summary>
+          <p>
+            Pause a recording at the moment you want. Toggle
+            <strong>Show labels &amp; boxes</strong> or
+            <strong>Pixelate faces</strong>. Check every visible face because
+            missed detections stay visible.
+          </p>
+          <p>
+            <strong>Save frame</strong> downloads the displayed PNG.
+            <strong>Export CSV</strong> saves box coordinates and scores for
+            that frame. Neither button exports a complete video.
+            <span class="savePlace"></span>
+          </p>
+          <button data-jump="save">Find exports</button>
+        </details>
+        <details>
+          <summary>Fix common problems</summary>
+          <p>
+            <strong>Camera unavailable?</strong> Close other apps using the
+            camera. <span class="permission"></span> Retry Default camera.
+          </p>
+          <p>
+            <strong>No faces?</strong> Move closer, improve lighting and face
+            the camera. Try the sample to check the model.
+          </p>
+          <p>
+            <strong>Stream unavailable?</strong> Check the network, IP, port,
+            path and supported format. A camera login page is not a video feed.
+            Do not disable camera security to connect.
+          </p>
+          <p>
+            <strong>Slow preview?</strong> Try Count only, fewer faces or a
+            lower-resolution feed. Keep the app visible during live use.
+          </p>
+          <button data-jump="count">Find Count only</button>
+        </details>
+      </div>
     </dialog>
   </body>
 </html>

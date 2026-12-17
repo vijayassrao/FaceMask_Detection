@@ -1,4 +1,4 @@
-MaskScope 2.0.0 · components used by the Android test build
+MaskScope Live 2.1.0 · components used by the Android test build
 
 OpenCV 4.12.0 (OpenCV contributors) · Apache-2.0
 https://github.com/opencv/opencv

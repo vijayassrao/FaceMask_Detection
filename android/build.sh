@@ -41,5 +41,5 @@ if [[ ! -f "$key" ]]; then
   mkdir -p "$(dirname "$key")"
   keytool -genkeypair -keystore "$key" -alias maskscope -storepass android -keypass android -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=MaskScope Test'
 fi
-"$tools/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out MaskScope-v2.apk "$out/aligned.apk"
-"$tools/apksigner" verify --verbose MaskScope-v2.apk
+"$tools/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out MaskScope-Live-v2.1.apk "$out/aligned.apk"
+"$tools/apksigner" verify --verbose MaskScope-Live-v2.1.apk

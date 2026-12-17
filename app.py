@@ -10,10 +10,12 @@ from PIL import Image, ImageOps
 from waitress import serve
 
 from detector import Detector
+from cameras import camera_response
 
 
 def create_app(detector):
     app = Flask(__name__)
+    app.add_url_rule("/camera", view_func=camera_response, methods=["POST"])
     app.config.update(MAX_CONTENT_LENGTH=5_000_000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
 
     @app.get("/")
