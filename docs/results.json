@@ -1,0 +1,19 @@
+{
+  "annotations": 419,
+  "desktop with_mask correct": 196,
+  "desktop with_mask review": 16,
+  "desktop with_mask wrong": 11,
+  "desktop without_mask correct": 74,
+  "desktop without_mask review": 9,
+  "desktop without_mask wrong": 1,
+  "images": 86,
+  "int8 with_mask correct": 196,
+  "int8 with_mask review": 16,
+  "int8 with_mask wrong": 11,
+  "int8 without_mask correct": 74,
+  "int8 without_mask review": 9,
+  "int8 without_mask wrong": 1,
+  "matched": 319,
+  "other": 12,
+  "predictions": 367
+}
