@@ -24,5 +24,5 @@ bash android/build.sh
 The export converts the pinned classifier to ONNX opset 17, then quantizes matrix weights to 8 bits. The build downloads checksum-verified ARM64 dependencies, packages both models and the local UI, generates a local test key under ~/.android on first use, signs MaskScope-v2.apk and verifies the signature. Keep that key private. Use a separately managed release key for distribution. This build is for testing.
 
 The distributed test build has SHA-256
-`5cbd724dba486b82934fb552e11c16d5b125d7acef45408e4a474c5d288b5872`.
+`9a6b9964ef0863afeaabb6dcea0f6480b9ce1f5b2e592cebb3e91160f04cf6e1`.
 Fresh builds have different signatures and timestamps. See [component credits](NOTICES.txt).

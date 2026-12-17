@@ -74,7 +74,7 @@ class Detector:
     @torch.inference_mode()
     def detect(self, frame, threshold=0.7, classify=True):
         h, w = frame.shape[:2]
-        scale = min(1, 960 / max(w, h))
+        scale = min(2, 960 / max(w, h))
         size = (max(1, round(w * scale)), max(1, round(h * scale)))
         small = cv2.resize(frame, size)
         with self.lock:

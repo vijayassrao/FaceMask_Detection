@@ -69,7 +69,7 @@ final class Engine {
         Bitmap frame = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
         int w = frame.getWidth(), h = frame.getHeight();
         long start = System.nanoTime();
-        double ratio = Math.min(1, 960.0 / Math.max(w, h));
+        double ratio = Math.min(2, 960.0 / Math.max(w, h));
         Size size = new Size(Math.max(1, Math.round(w * ratio)), Math.max(1, Math.round(h * ratio)));
         Mat rgba = new Mat(), bgr = new Mat(), rows = new Mat();
         try {
