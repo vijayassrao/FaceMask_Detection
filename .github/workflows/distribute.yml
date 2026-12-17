@@ -28,29 +28,38 @@ jobs:
           pip install -r requirements.txt onnx==1.19.1 onnxruntime==1.22.0
           python -m unittest -v
           python android/export.py
-      - name: Build Android and desktop copies
+      - name: Store browser weights in a dedicated branch
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          bash android/build.sh
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch origin web-models; then
+            git worktree add -b web-models ../weights FETCH_HEAD
+          else
+            git worktree add --orphan -b web-models ../weights
+          fi
+          cp models/*.onnx android/*.txt ../weights/
+          cd ../weights
+          git add *.onnx *.txt
+          git diff --cached --quiet || git commit -m "Publish the browser inference models and notices"
+          git push origin HEAD:web-models
+      - name: Build the desktop and web copies
+        run: |
+          python web/build.py
+          zip -r MaskScope-Browser.zip site
           zip -r MaskScope-Desktop.zip README.md docs app.py cameras.py detector.py requirements.txt static test_*.py evaluate.py android/*.txt
+      - name: Build Android
+        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/sdk"
+          mkdir -p "$ANDROID_HOME"/{platforms,build-tools}
+          curl -fsSL --retry 3 https://dl.google.com/android/repository/build-tools_r35_linux.zip -o "$RUNNER_TEMP/tools.zip"
+          curl -fsSL --retry 3 https://dl.google.com/android/repository/platform-35_r02.zip -o "$RUNNER_TEMP/platform.zip"
+          unzip -q "$RUNNER_TEMP/tools.zip" -d "$ANDROID_HOME/build-tools/"
+          mv "$ANDROID_HOME/build-tools/android-15" "$ANDROID_HOME/build-tools/35.0.0"
+          unzip -q "$RUNNER_TEMP/platform.zip" -d "$ANDROID_HOME/platforms/"
+          bash android/build.sh
       - name: Publish versioned downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v2.1.${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" --target "$GITHUB_SHA" --title "MaskScope Live $tag" --notes "Desktop source and signed ARM64 Android test build. Test signing keys are generated per build. Uninstall a previous test build if Android reports a signature mismatch." MaskScope-Desktop.zip MaskScope-Live-v2.1.apk
-      - name: Store browser weights in a dedicated branch
-        run: |
-          mkdir -p ../weights
-          cp models/*.onnx android/*.txt ../weights/
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if git fetch origin web-models; then
-            git switch -c web-models FETCH_HEAD
-          else
-            git switch --orphan web-models
-          fi
-          cp ../weights/* .
-          git add *.onnx *.txt
-          git diff --cached --quiet || git commit -m "Publish the browser inference models and notices"
-          git push origin HEAD:web-models
+          gh release create "$tag" --target "$GITHUB_SHA" --title "MaskScope Live $tag" --notes "Browser and desktop ZIPs and signed ARM64 Android test build. Test signing keys are generated per build. Uninstall a previous test build if Android reports a signature mismatch." MaskScope-Desktop.zip MaskScope-Browser.zip MaskScope-Live-v2.1.apk

@@ -1,18 +1,35 @@
-# MaskScope · Face Mask Detection v2
+# MaskScope Live · Face Mask Detection 2.1
 
-A local computer vision workspace for photos, recorded video and live cameras. Try the built-in group photo, inspect individual predictions and export a frame or its measurements. Runs on a laptop or as an offline Android app.
+MaskScope started as our 2021 final-year computer vision project at Canara Engineering College. The updated tool finds faces in a photo, video or live camera feed, predicts mask presence, and lets you review uncertain cases. You can also count detections, pixelate faces and export an annotated image or numeric results. It runs inference on the device you use.
 
-[Android build](android/README.md) · [Evaluation](docs/evaluation.md) · [2021 paper](legacy/Published%20Paper.pdf) · [Original submission](https://github.com/vijayassrao/FaceMask_Detection/tree/v1-2021)
+## Choose how to run it
 
-![MaskScope analysing the generated campus photo, showing two masked faces and one uncovered face](docs/preview.jpg)
+| Edition | Get started | Best for |
+| --- | --- | --- |
+| **Browser** | [Open the live demo](https://vijayassrao.github.io/maskscope/) · [Download website ZIP](https://github.com/vijayassrao/FaceMask_Detection/releases/latest/download/MaskScope-Browser.zip) | Try the project without installing Python |
+| **Desktop** | [Download desktop ZIP](https://github.com/vijayassrao/FaceMask_Detection/releases/latest/download/MaskScope-Desktop.zip) | Run a local Python tool with webcam, MJPEG and RTSP support |
+| **Android** | [Download the APK](https://github.com/vijayassrao/FaceMask_Detection/releases/latest/download/MaskScope-Live-v2.1.apk) | ARM64 phones running Android 10 or newer, with on-device models |
 
-## Run on a laptop
+[User guide](docs/guide.md) · [All releases](https://github.com/vijayassrao/FaceMask_Detection/releases) · [Evaluation](docs/evaluation.md) · [2021 paper](legacy/Published%20Paper.pdf) · [Original submission](https://github.com/vijayassrao/FaceMask_Detection/tree/v1-2021)
+
+![MaskScope Live analysing a generated group photo with the updated source controls](docs/preview.jpg)
+
+## 1. Use or deploy the browser edition
+
+Open the [GitHub Pages demo](https://vijayassrao.github.io/maskscope/) in a current Chrome or Edge tab. Wait for the group example, then choose **Upload image**, **Upload video** or **Start camera**. Press **How to use** for an interactive guide. Allow camera permission only when you want a live view.
+
+An ONNX Runtime Web worker loads YuNet and an INT8 mask classifier. The first mask check fetches about 100 MB from GitHub and jsDelivr. Images stay inside the browser. Use the desktop tool for network streams. Browser inference uses a 640-pixel detector input and can differ from desktop results.
+
+To host your own copy, extract the website ZIP and publish the contents of its **site** directory on an HTTPS static host. For a local preview, open a terminal inside **site**, run `python -m http.server 8080 --bind 127.0.0.1` and visit [localhost](http://127.0.0.1:8080). Directly opening the HTML file will not load the worker. From a source checkout, `python web/build.py` regenerates the same directory. The [web-models branch](https://github.com/vijayassrao/FaceMask_Detection/tree/web-models) contains the model files and notices.
+
+## 2. Run the desktop tool
+
+Download and extract the desktop ZIP, then open a terminal in the folder containing **app.py**. This edition is a Python application with a local browser interface. It includes source code and needs Python installed. If you prefer the full repository, clone it first.
+
 
 Use 64-bit Python 3.11 or 3.12. Tested on Linux with Python 3.12 and CPU inference. The following commands use Bash.
 
 ```bash
-git clone https://github.com/vijayassrao/FaceMask_Detection.git
-cd FaceMask_Detection
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -24,6 +41,14 @@ python app.py
 On Windows use `py -3.12 -m venv .venv` and activate with `.venv\Scripts\Activate.ps1` in PowerShell. Open **[127.0.0.1:8001](http://127.0.0.1:8001)** in a current browser. Stop the server with Ctrl+C.
 
 The first launch downloads about 355 MiB of weights and configuration from OpenCV and Hugging Face. The loader checks SHA-256 hashes before use and reuses local copies on later launches. To prepare for an offline presentation, run `python detector.py` while connected and test the sample once. The server only listens on the local computer.
+
+Choose **IP camera** for a compatible direct RTSP or HTTP(S) MJPEG feed on your network. Use the [camera guide](docs/guide.md#use-an-ip-camera-or-dashcam) for connection steps and limits.
+
+## 3. Install the Android app
+
+Download **MaskScope-Live-v2.1.apk** from the release links above. Open it on an ARM64 Android 10+ phone and approve installation from your file manager if needed. Launch **MaskScope Live**, select **How to use**, and try the sample. Choose the front or rear camera and allow camera access. For a compatible Wi-Fi camera select **IP camera** and use its MJPEG feed.
+
+The APK contains both models. Local photos, recordings and the phone camera work offline. An IP camera requires network access. The signed test builds use per-build keys. If Android reports a signature conflict when switching builds, uninstall the previous MaskScope Live test build first. The original MaskScope 2.0 app can remain installed. See [Android build instructions](android/README.md).
 
 ## A two-minute demo
 
