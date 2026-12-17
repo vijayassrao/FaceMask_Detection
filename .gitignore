@@ -4,3 +4,5 @@ models/
 *.weights.h5
 .DS_Store
 output.*
+*.apk
+*.idsig
